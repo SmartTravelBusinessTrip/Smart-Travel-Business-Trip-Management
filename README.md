@@ -24,37 +24,81 @@ Nhóm 08 — MIS3032_1
 
 ```text
 Smart-Travel-Business-Trip-Management/
+├─ .env.example                        # template biến môi trường root
+├─ .env.e2e.example                    # template credentials cho Playwright E2E
+├─ package.json                        # npm workspaces + scripts test:unit/api/integration/e2e
+├─ playwright.config.ts                # cấu hình E2E (đọc .env.e2e.local, baseURL)
 ├─ README.md
-├─ .env.example
-├─ .env.e2e.example
-├─ package.json
-├─ playwright.config.ts
 ├─ .github/
-│  └─ workflows/ci.yml
+│  └─ workflows/ci.yml                 # CI: type-check, unit, integration, build
 ├─ docs/
 │  ├─ 00-project-index.md
-│  ├─ TRACEABILITY.md
 │  ├─ team-roles.md
-│  ├─ 01-discovery/
-│  ├─ 02-vault/
-│  ├─ 03-product/
-│  ├─ 04-design/
-│  ├─ 05-technical/
-│  ├─ 06-testing/
-│  ├─ 07-release/          (có RUNBOOK.md)
-│  ├─ 08-quality/
-│  └─ logs/
+│  ├─ TRACEABILITY.md                  # trace REQ → Story → API → Task
+│  ├─ 01-discovery/                    # project-charter, user-research, persona-jtbd
+│  ├─ 02-vault/                        # requirements, business-rules, glossary, workflows, decisions
+│  ├─ 03-product/                      # PRD, user-stories, user-flow, taiga-backlog
+│  ├─ 04-design/                       # design-system, prototype-link, usability-test
+│  ├─ 05-technical/                    # architecture, data-model, ERD, API, openapi, story-specs/, ai/
+│  ├─ 06-testing/                      # testcase, qa-verification, e2e-scenarios, e2e-readiness,
+│  │                                   #   e2e-report, e2e-runbook, integration-test-runbook
+│  ├─ 07-release/                      # RUNBOOK.md, RELEASE.md, CHANGELOG.md
+│  ├─ 08-quality/                      # test-strategy, QA-report, bug-log, code-review, security-nfr
+│  └─ logs/                            # AI_USAGE_LOG.md, scope-freeze.md
+├─ scripts/
+│  └─ demo-e2e-01.mjs                  # helper script chạy demo E2E-01
 ├─ src/
-│  ├─ frontend/
-│  └─ backend/
-│     ├─ .env.example
+│  ├─ backend/
+│  │  ├─ package.json                  # scripts: dev, build, db:*, test:unit/integration/api
+│  │  ├─ tsconfig.json
+│  │  ├─ vitest.config.mts
+│  │  └─ src/
+│  │     ├─ app.ts                     # Express factory, middleware chain
+│  │     ├─ server.ts                  # entry point, graceful shutdown
+│  │     ├─ controllers/               # ai, auth, dashboard, expense, itinerary,
+│  │     │                             #   notification, pdf, trip
+│  │     ├─ services/                  # ai, approval, audit, auth, expense, itinerary,
+│  │     │                             #   mutation, notification, policy, trip
+│  │     ├─ routes/                    # ai, auth, dashboard, expense, itinerary,
+│  │     │                             #   notification, pdf, trips
+│  │     ├─ middlewares/               # auth.guard, role.guard, immutable.guard,
+│  │     │                             #   error-handler, logger, not-found-handler
+│  │     ├─ lib/                       # ai.client, pdf-generator, sse-emitter
+│  │     ├─ utils/                     # validators/ (trip, ai), date.utils, response.utils, types
+│  │     ├─ prisma/
+│  │     │  ├─ schema.prisma           # 10 models PostgreSQL
+│  │     │  ├─ seed.ts                 # seed demo (10 users, 10 trips, expenses, notifications)
+│  │     │  ├─ seed.e2e.ts             # seed E2E idempotent (upsert fixtures E2E-03..11)
+│  │     │  ├─ migrations/             # Prisma migration history
+│  │     │  └─ client.ts
+│  │     └─ __tests__/setup.ts         # global test setup (env vars, TEST_USERS, VALID_TRIP_PAYLOAD)
+│  └─ frontend/
+│     ├─ package.json
+│     ├─ vite.config.ts
+│     ├─ vitest.config.ts
+│     ├─ tailwind.config.ts
+│     ├─ index.html
 │     └─ src/
-├─ tests/
-│  ├─ api/
-│  ├─ e2e/
-│  ├─ integration/
-│  └─ unit/
-└─ package-lock.json
+│        ├─ App.tsx                    # monolith UI: routing, all role views
+│        ├─ main.tsx
+│        ├─ index.css
+│        ├─ components/               # LoginForm, TripRequestForm, PolicyBanner,
+│        │                            #   ApprovalReasonsBanner
+│        ├─ services/                  # api, trips, itinerary, expenses, notifications,
+│        │                             #   dashboard, ai
+│        └─ __tests__/setup.ts
+└─ tests/                              # test files tách riêng khỏi src
+   ├─ unit/                            # auth.guard, role.guard, trip.validator,
+   │  ├─ frontend/                     #   ai.client, ai.service
+   │  │  └─ LoginForm, PolicyBanner, TripRequestForm tests
+   │  └─ *.test.ts
+   ├─ api/
+   │  └─ trips.api.test.ts             # Supertest integration với Prisma mock
+   ├─ integration/                     # cần PostgreSQL thật
+   │  ├─ itinerary.apply.test.ts
+   │  └─ concurrency.test.ts
+   └─ e2e/                             # Playwright (cần .env.e2e.local + app đang chạy)
+      └─ e2e-01-employee-skip-ai-submit.spec.ts
 ```
 
 ## Cách cài đặt
@@ -232,3 +276,11 @@ Các script riêng ở `package.json` gốc: `npm run test:unit`, `npm run test:
 - Nếu sai `DATABASE_URL`, backend không khởi động được.
 - Khi đổi code frontend, reload Vite dev server để thấy thay đổi.
 - Nếu gặp lỗi CORS, kiểm tra `CORS_ORIGIN=http://localhost:5173` và `PORT=5000` trong `src/backend/.env`.
+
+## Website thực tế
+
+Ứng dụng đang chạy trên Railway:
+
+**[https://smart-travel-business-trip-management-production.up.railway.app/](https://smart-travel-business-trip-management-production.up.railway.app/)**
+
+Dùng tài khoản demo ở mục [Tài khoản demo](#9-tài-khoản-demo) để đăng nhập.
