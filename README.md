@@ -284,3 +284,5 @@ Các script riêng ở `package.json` gốc: `npm run test:unit`, `npm run test:
 **[https://smart-travel-business-trip-management-production.up.railway.app/](https://smart-travel-business-trip-management-production.up.railway.app/)**
 
 Dùng tài khoản demo ở mục [Tài khoản demo](#9-tài-khoản-demo) để đăng nhập.
+
+#Hiện tại thì đã hết Free plan nên website không khả dụng
