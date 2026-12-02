@@ -130,92 +130,132 @@ npm install
 
 ### 3) Tạo file môi trường backend
 
-Sao chép mẫu `src/backend/.env.example` thành `src/backend/.env`:
+Tạo file `src/backend/.env` với nội dung bên dưới. Không có file `.env.example` riêng trong `src/backend/` — tạo thủ công:
 
 ```bash
 # macOS / Linux / Git Bash
-cp src/backend/.env.example src/backend/.env
+touch src/backend/.env
 
 # Windows PowerShell
-Copy-Item src/backend/.env.example src/backend/.env
+New-Item src/backend/.env
 ```
 
 Nội dung mẫu:
 
 ```env
 PORT=5000
-HOST=0.0.0.0
+HOST=localhost
 NODE_ENV=development
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/smart_travel?schema=public"
+DATABASE_URL="postgresql://postgres:<password>@localhost:5432/smart_travel?schema=public"
 JWT_ACCESS_SECRET=replace_with_a_long_random_string
 JWT_REFRESH_SECRET=replace_with_a_different_long_random_string
 CORS_ORIGIN=http://localhost:5173
 GROQ_API_KEY=your_groq_key_here
+BCRYPT_ROUNDS=12
+RATE_LIMIT_MAX=200
+AUTH_RATE_LIMIT_MAX=20
 ```
+
+Thay `<password>` bằng password đã đặt khi cài PostgreSQL.
 
 > **Quan trọng:** nếu thiếu `.env`, backend dùng giá trị mặc định trong code và chạy ở cổng `3001` thay vì `5000`. Vite proxy trỏ tới `http://localhost:5000`, nên bắt buộc phải có `src/backend/.env` với `PORT=5000`.
 
-### 4) Chuẩn bị PostgreSQL
+### 4) Chuẩn bị PostgreSQL local
 
-Cách nhanh nhất bằng Docker:
+**Cài PostgreSQL (nếu chưa có):**
 
-```bash
-docker run --name smart-travel-db \
-  -e POSTGRES_USER=postgres \
-  -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_DB=smart_travel \
-  -p 5432:5432 \
-  -d postgres:16
+Tải installer tại **https://www.postgresql.org/download/windows/** → chọn PostgreSQL 16 hoặc 19 → chạy với thiết lập mặc định, đặt password cho user `postgres`.
+
+Sau khi cài, thêm thư mục `bin` vào PATH (thường là `C:\Program Files\PostgreSQL\<version>\bin`) hoặc dùng đường dẫn đầy đủ.
+
+**Tạo database:**
+
+```powershell
+# Nếu psql đã có trong PATH
+psql -U postgres -c "CREATE DATABASE smart_travel;"
+
+# Nếu chưa có trong PATH (thay <version> bằng version thực tế, ví dụ 19)
+& "C:\Program Files\PostgreSQL\<version>\bin\psql.exe" -U postgres -c "CREATE DATABASE smart_travel;"
 ```
 
-Kiểm tra:
+Nhập password khi được hỏi.
 
-```bash
-docker ps
-```
+**Kiểm tra kết nối:**
 
-Nếu cần dùng lại container cũ:
-
-```bash
-docker start smart-travel-db
+```powershell
+psql -U postgres -d smart_travel -c "SELECT version();"
 ```
 
 ### 5) Khởi tạo schema và seed dữ liệu demo
 
+> **Windows (PowerShell):** script `db:setup` và `db:reset` dùng dấu `;` theo cú pháp bash nên không chạy được trên Windows. Dùng hai lệnh riêng như bên dưới.
+
+**macOS / Linux / Git Bash:**
+
 ```bash
 cd src/backend
-npm run db:setup
+npm run db:migrate
+npm run db:seed
 ```
 
-Lệnh này chạy Prisma migration và seed user demo.
+**Windows PowerShell:**
+
+```powershell
+npm.cmd --prefix src/backend run db:migrate
+npm.cmd --prefix src/backend run db:seed
+```
 
 Nếu cần reset lại dữ liệu:
 
+**macOS / Linux / Git Bash:**
+
 ```bash
-npm run db:reset
+cd src/backend
+npm run db:migrate
+npm run db:seed
+# hoặc: npm run db:reset  (xóa toàn bộ DB rồi migrate + seed lại)
+```
+
+**Windows PowerShell:**
+
+```powershell
+npm.cmd --prefix src/backend run db:migrate:prod
+npm.cmd --prefix src/backend run db:seed
 ```
 
 ### 6) Chạy backend
 
-```bash
+Mở **cửa sổ PowerShell 1**, đứng tại thư mục gốc repo:
+
+```powershell
+# Từ thư mục gốc
+npm.cmd run dev:be
+
+# Hoặc cd vào backend rồi chạy
 cd src/backend
-npm run dev
+npm.cmd run dev
 ```
 
 Backend chạy ở:
-- API: http://localhost:5000/api/v1
-- Health check: http://localhost:5000/health
+- API: `http://localhost:5000/api/v1`
+- Health check: `http://localhost:5000/health`
+
+> Nếu backend khởi động ở cổng `3001` thay vì `5000`, kiểm tra lại file `src/backend/.env` đã có `PORT=5000`.
 
 ### 7) Chạy frontend
 
-Mở một terminal khác:
+Mở **cửa sổ PowerShell 2**, đứng tại thư mục gốc repo:
 
-```bash
+```powershell
+# Từ thư mục gốc
+npm.cmd run dev:fe
+
+# Hoặc cd vào frontend rồi chạy
 cd src/frontend
-npm run dev
+npm.cmd run dev
 ```
 
-Frontend dev server chạy ở http://localhost:5173. Vite proxy `/api` sang `http://localhost:5000`.
+Frontend dev server chạy ở `http://localhost:5173`. Vite proxy `/api` sang `http://localhost:5000`.
 
 ### 8) Truy cập ứng dụng
 
@@ -241,9 +281,16 @@ AI itinerary dùng `groq-sdk` với model `openai/gpt-oss-20b` (cấu hình tron
 
 ## Chạy theo mode production-like
 
+Chạy từ **thư mục gốc**:
+
 ```bash
-cd src/backend && npm run build
-cd src/backend && npm start
+# macOS / Linux / Git Bash
+npm run build        # build backend + frontend cùng lúc
+npm start            # khởi động server từ dist/server.js
+
+# Windows PowerShell
+npm.cmd run build
+npm.cmd start
 ```
 
 `npm run build` của backend đã bao gồm bước build frontend. Khi backend chạy ở production mode, frontend build được phục vụ từ `src/frontend/dist`.
